@@ -18,28 +18,75 @@ $zipPath = Join-Path $output.Path "$PackageName.zip"
 
 $excludeNames = @(
   ".git",
+  ".hg",
+  ".svn",
   ".publish",
   ".cache",
   ".vite",
+  ".next",
+  ".nuxt",
+  ".turbo",
+  ".vercel",
+  ".wrangler",
+  ".netlify",
   "node_modules",
   "dist",
   "build",
+  "out",
   "coverage",
   "zip-test-extract",
-  "manus-deployment-package"
+  "manus-deployment-package",
+  "$PackageName-folder",
+  "$PackageName-zip-test"
 )
 
 $excludeFiles = @(
   ".env",
+  ".env.*",
+  ".npmrc",
+  ".yarnrc",
+  ".pnpmrc",
   "*.log",
-  "*.zip"
+  "*.zip",
+  "*.pem",
+  "*.key",
+  "*.p12",
+  "*.pfx",
+  "id_rsa",
+  "id_ed25519",
+  "*service-account*.json",
+  "*firebase-adminsdk*.json",
+  "*credentials*.json"
 )
 
 function Assert-Inside($path, $parent) {
   $resolvedPath = Resolve-Path -LiteralPath $path
   $resolvedParent = Resolve-Path -LiteralPath $parent
-  if (-not $resolvedPath.Path.StartsWith($resolvedParent.Path)) {
+  $parentPrefix = $resolvedParent.Path.TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
+  if ($resolvedPath.Path -ne $resolvedParent.Path -and -not $resolvedPath.Path.StartsWith($parentPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
     throw "Refusing to operate outside intended directory: $($resolvedPath.Path)"
+  }
+}
+
+function Should-Exclude($item) {
+  if ($excludeNames -contains $item.Name) { return $true }
+  foreach ($pattern in $excludeFiles) {
+    if ($item.Name -like $pattern) { return $true }
+  }
+  return $false
+}
+
+function Copy-SafeTree($source, $destination) {
+  $item = Get-Item -LiteralPath $source -Force
+  if (Should-Exclude $item) { return }
+
+  if ($item.PSIsContainer) {
+    New-Item -ItemType Directory -Path $destination -Force | Out-Null
+    Get-ChildItem -LiteralPath $item.FullName -Force | ForEach-Object {
+      Copy-SafeTree $_.FullName (Join-Path $destination $_.Name)
+    }
+  } else {
+    Copy-Item -LiteralPath $item.FullName -Destination $destination -Force
   }
 }
 
@@ -58,11 +105,7 @@ New-Item -ItemType Directory -Path $projectDir | Out-Null
 Get-ChildItem -LiteralPath $root.Path -Force | ForEach-Object {
   if ($_.FullName -eq $bundleRoot -or $_.FullName -eq $zipPath) { return }
   if ($_.FullName.StartsWith($bundleRoot)) { return }
-  if ($excludeNames -contains $_.Name) { return }
-  foreach ($pattern in $excludeFiles) {
-    if ($_.Name -like $pattern) { return }
-  }
-  Copy-Item -LiteralPath $_.FullName -Destination $projectDir -Recurse -Force
+  Copy-SafeTree $_.FullName (Join-Path $projectDir $_.Name)
 }
 
 Compress-Archive -LiteralPath $projectDir -DestinationPath $zipPath -CompressionLevel Optimal

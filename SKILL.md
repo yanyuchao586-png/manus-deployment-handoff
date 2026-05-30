@@ -28,6 +28,7 @@ Use this skill to prepare a local or GitHub web project for Manus online deploym
    - List required environment variables with placeholder values.
    - Provide install, migration, build, start, and health-check commands.
    - Include a copy-ready prompt the user can paste into Manus.
+   - Use the bilingual templates in `references/prompt-templates.md` when the user works in Chinese or asks for a polished handoff.
 
 5. Verify what can be verified locally.
    - Run tests and build commands if dependencies are available.
@@ -68,4 +69,6 @@ Do not add unrequested features. Deploy the existing system first.
 ## References
 
 - For a detailed checklist and example prompt, read `references/manus-deployment.md`.
+- For English and Chinese copy-ready Manus prompts, read `references/prompt-templates.md`.
+- For an end-to-end handoff example, read `examples/example-handoff.md`.
 - For ZIP packaging, run `scripts/package-manus.ps1`.
