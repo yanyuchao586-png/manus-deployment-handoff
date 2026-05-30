@@ -1,0 +1,4 @@
+interface:
+  display_name: "Manus Deployment Handoff"
+  short_description: "Prepare projects for Manus deploys"
+  default_prompt: "Package this project for Manus deployment, prepare GitHub or ZIP handoff instructions, list required environment variables, and write the exact prompt to give Manus."
